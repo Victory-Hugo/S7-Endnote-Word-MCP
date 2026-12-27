@@ -105,7 +105,7 @@ fn negotiated_stdio_and_tools_contract() -> Result<()> {
         json!({"jsonrpc":"2.0","method":"notifications/initialized"}),list(),call("search_endnote",json!({"query":"Wang"}))])?;
     assert_eq!(response[0]["result"]["protocolVersion"], "2025-06-18");
     let tools = &response[1]["result"]["tools"];
-    assert_eq!(tools.as_array().unwrap().len(), 49);
+    assert_eq!(tools.as_array().unwrap().len(), 50);
     assert_eq!(
         *tools,
         serde_json::from_str::<Value>(include_str!("../src/tools.json"))?
@@ -155,7 +155,7 @@ fn xml_hides_all_import_tools() -> Result<()> {
     fs::write(&xml, "<records/>")?;
     let v = t.rpc(&xml, false, &[list()])?;
     let tools = v[0]["result"]["tools"].as_array().unwrap();
-    assert_eq!(tools.len(), 44);
+    assert_eq!(tools.len(), 45);
     assert!(
         !tools
             .iter()

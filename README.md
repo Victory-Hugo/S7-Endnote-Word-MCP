@@ -8,7 +8,7 @@
 
 🦀 **Rust** · 🔌 **MCP over stdio** · 🪟 **WSL + Windows** · 📦 **v0.6.0** · [⚖️ MIT](LICENSE)
 
-[🚀 Quick start](#start) · [💬 Try it](#try) · [🧰 49 tools](#tools) · [🤝 Collaboration](#share) · [🛠️ Troubleshooting](#help)
+[🚀 Quick start](#start) · [💬 Try it](#try) · [🧰 50 tools](#tools) · [🤝 Collaboration](#share) · [🛠️ Troubleshooting](#help)
 
 </div>
 
@@ -77,7 +77,7 @@ Ask your client to call `list_documents`, search for a known DOI with `search_en
 | Mode | Tools | How to select it |
 | --- | ---: | --- |
 | 🔒 Read-only | 19 | Keep `--read-only` for search, inspection and citation previews. |
-| ✍️ Full access | 49 | Use an `.enl` library, remove `--read-only` from the server arguments and reconnect. |
+| ✍️ Full access | 50 | Use an `.enl` library, remove `--read-only` from the server arguments and reconnect. |
 
 > [!IMPORTANT]
 > Save your work before editing. Open the intended library in EndNote and confirm that the EndNote tab is visible in Word. Let only one client control the desktop at a time.
@@ -141,13 +141,13 @@ Writing to an existing library requires explicit authorization, `target_library`
 ## 🧰 Tool reference
 
 <details>
-<summary>🗂️ Browse all 49 tools by task</summary>
+<summary>🗂️ Browse all 50 tools by task</summary>
 
 | Task | MCP tools |
 | --- | --- |
 | 🔍 Search and audit | `list_documents` · `read_manuscript` · `search_endnote` · `get_reference` · `audit_citations` · `audit_evidence` |
 | 📑 Manuscripts | `analyze_manuscript` · `extract_references` · `map_citations` · `extract_traveling_library` · `validate_manuscript` |
-| ✍️ Citations | `probe_word` · `preview_markers` · `preview_citations` · `apply_citations` · `stage_citations` · `verify_citations` · `preview_edits` · `apply_edits` |
+| ✍️ Citations | `probe_word` · `preview_markers` · `preview_citations` · `apply_citations` · `stage_citations` · `verify_citations` · `repair_citation_fields` · `preview_edits` · `apply_edits` |
 | 📥 Metadata and imports | `lookup_metadata` · `probe_endnote_import` · `preview_import` · `import_into_endnote` · `inspect_import_dialogs` · `verify_import` |
 | 🏛️ Libraries | `list_libraries` · `inspect_library` · `deduplicate_library` · `create_library` · `open_library` · `bind_library` |
 | 🔄 Conversion | `preview_conversion` · `convert_manuscript` · `migrate_references` · `batch_convert` |
@@ -167,6 +167,7 @@ The detailed guides are in Chinese. The repository includes synthetic tests and 
 
 | Symptom | First check |
 | --- | --- |
+| **EndNote Error** while updating | Run `audit_citations`. If it reports `detached_display`, write a repaired copy with `repair_citation_fields` and update that copy with in-text links off. |
 | Only 19 tools appear | Inspect the active server arguments for `--read-only`. |
 | The document list is empty | Check `--root`. The list covers one folder at a time. Use project-relative filenames. |
 | Word cannot format citations | Keep both executables together, check WSL interoperability and run `probe_word` in full mode. |

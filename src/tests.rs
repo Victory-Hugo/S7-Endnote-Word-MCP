@@ -793,3 +793,166 @@ fn fresh_snapshot_detects_only_wal_changes_with_same_record_count() -> Result<()
     }
     Ok(())
 }
+/// The shape found in a real manuscript: the number sits before an empty field,
+/// and both are inside the link added by a refresh.
+fn detached(lead: &str, shown: &str) -> String {
+    let data = xml_record().replacen(
+        "<Cite>",
+        &format!(r#"<Cite><DisplayText><style face="superscript">{shown}</style></DisplayText>"#),
+        1,
+    );
+    let field = fld(&format!(" ADDIN EN.CITE {data}"), "").replace(&run(""), "");
+    format!(
+        r#"<w:hyperlink w:anchor="_ENREF_1" w:history="1"><w:r><w:rPr><w:rStyle w:val="af3"/><w:vertAlign w:val="superscript"/></w:rPr><w:t>{lead}</w:t></w:r>{field}</w:hyperlink>"#
+    )
+}
+fn linked_settings(p: &ProjectTest, extra: &str) -> Result<()> {
+    use zip::{ZipWriter, write::SimpleFileOptions};
+    let mut z = ZipWriter::new_append(File::options().read(true).write(true).open(&p.doc)?)?;
+    for (name, xml) in [
+        (
+            "word/settings.xml",
+            format!(
+                r#"<w:settings xmlns:w="{}">{extra}<w:docVars><w:docVar w:name="EN.Layout" w:val="&lt;ENLayout&gt;&lt;Style&gt;Nature&lt;/Style&gt;&lt;HyperlinksEnabled&gt;1&lt;/HyperlinksEnabled&gt;&lt;/ENLayout&gt;"/></w:docVars></w:settings>"#,
+                doc::W
+            ),
+        ),
+        (
+            "word/styles.xml",
+            format!(
+                r#"<w:styles xmlns:w="{}"><w:style w:type="character" w:styleId="af3"><w:name w:val="Hyperlink"/></w:style></w:styles>"#,
+                doc::W
+            ),
+        ),
+    ] {
+        z.start_file(name, SimpleFileOptions::default())?;
+        z.write_all(xml.as_bytes())?
+    }
+    z.finish()?;
+    Ok(())
+}
+#[test]
+fn detached_citation_is_reported_and_repaired() -> Result<()> {
+    let p = ProjectTest::new()?;
+    let body = format!(
+        "<w:p>{}{}{}{}</w:p>{}",
+        run("方法"),
+        detached("1", "1"),
+        run("。"),
+        cite(),
+        bib()
+    );
+    fixture(&p.doc, &body)?;
+    linked_settings(&p, "")?;
+    let before = fs::read(&p.doc)?;
+    let mut server = p.server()?;
+    let audit = server.call("audit_citations", &json!({"document":"a.docx"}))?;
+    assert_eq!(audit["counts"]["detached_display"], 1);
+    assert!(audit["counts"]["empty_display"].is_null());
+    assert_eq!(audit["items"][0]["repairable"], true);
+    assert_eq!(audit["source"]["citation_hyperlinks"], true);
+
+    let preview = server.call("repair_citation_fields", &json!({"document":"a.docx"}))?;
+    assert_eq!(preview["status"], "preview");
+    assert_eq!(fs::read_dir(p.dir.path())?.count(), 3);
+
+    let args = json!({"document":"a.docx","output":"fixed.docx"});
+    let done = server.call("repair_citation_fields", &args)?;
+    assert_eq!(
+        (&done["status"], &done["repaired"]),
+        (&json!("repaired"), &json!(1))
+    );
+    assert_eq!(fs::read(&p.doc)?, before);
+    let d = Doc::open(&p.dir.path().join("fixed.docx"))?;
+    assert_eq!(d.hyperlinks, Some(false));
+    assert_eq!(d.style, "Nature");
+    assert_eq!(d.cites().next().unwrap().1.display, "1");
+    assert_eq!(d.paras[0].text, "方法\u{fffc}。\u{fffc}");
+    assert!(!d.xml.contains("w:hyperlink") && !d.xml.contains("af3"));
+    assert!(d.xml.contains("superscript"));
+    let audit = server.call("audit_citations", &json!({"document":"fixed.docx"}))?;
+    assert_eq!(audit["status"], "matched");
+    let again = server.call("repair_citation_fields", &json!({"document":"fixed.docx"}))?;
+    assert_eq!(again["status"], "clean");
+    assert!(server.call("repair_citation_fields", &args).is_err());
+    Ok(())
+}
+#[test]
+fn doubtful_detached_citations_stay_for_review() -> Result<()> {
+    for (lead, shown) in [("11", "1"), ("1", ""), (" 1", "1")] {
+        let p = ProjectTest::new()?;
+        p.write(&format!("<w:p>{}</w:p>{}", detached(lead, shown), bib()))?;
+        let v = p.server()?.call(
+            "repair_citation_fields",
+            &json!({"document":"a.docx","output":"fixed.docx"}),
+        )?;
+        assert_eq!(v["status"], "review");
+        assert_eq!(
+            v["unresolved"][0]["reason"],
+            "text_differs_from_embedded_display"
+        );
+        assert!(!p.dir.path().join("fixed.docx").exists());
+    }
+    // Other text before the field, or an unrelated link, is never moved.
+    for body in [
+        detached("1", "1").replace("<w:t>1</w:t>", "<w:t>1</w:t><w:tab/>"),
+        detached("1", "1").replace("_ENREF_1", "Other"),
+    ] {
+        let p = ProjectTest::new()?;
+        let d = p.write(&format!("<w:p>{body}</w:p>{}", bib()))?;
+        assert!(repair::find(&d)?.iter().all(|x| x.reason().is_some()));
+    }
+    Ok(())
+}
+#[test]
+fn repair_reports_unknown_links_other_empty_fields_and_bad_names() -> Result<()> {
+    // No EN.Layout, an unreadable styles part, and one empty field of another shape.
+    use zip::{ZipWriter, write::SimpleFileOptions};
+    let p = ProjectTest::new()?;
+    let empty = fld(&format!(" ADDIN EN.CITE {}", xml_record()), "");
+    fixture(
+        &p.doc,
+        &format!("<w:p>{}{empty}</w:p>{}", detached("1", "1"), bib()),
+    )?;
+    let mut z = ZipWriter::new_append(File::options().read(true).write(true).open(&p.doc)?)?;
+    z.start_file("word/styles.xml", SimpleFileOptions::default())?;
+    z.write_all(b"<broken")?;
+    z.finish()?;
+    let mut server = p.server()?;
+    let audit = server.call("audit_citations", &json!({"document":"a.docx"}))?;
+    assert_eq!(audit["counts"]["detached_display"], 1);
+    assert_eq!(audit["counts"]["empty_display"], 1);
+    let out = p.dir.path().join("fixed.docx");
+    assert!(repair::run(&p.doc, Some(&out.with_extension("doc"))).is_err());
+    let v = repair::run(&p.doc, Some(&out))?;
+    assert_eq!(
+        (&v["status"], &v["repaired"]),
+        (&json!("review"), &json!(1))
+    );
+    assert_eq!(v["other_empty_fields"], 1);
+    assert!(v["citation_hyperlinks"].is_null() && v["warning"].is_string());
+    // Nothing repairable is left, but the document must not be called clean.
+    assert_eq!(repair::run(&out, None)?["status"], "review");
+    Ok(())
+}
+#[test]
+fn repair_refuses_tracked_documents_and_leaves_no_output() -> Result<()> {
+    let p = ProjectTest::new()?;
+    fixture(
+        &p.doc,
+        &format!("<w:p>{}</w:p>{}", detached("1", "1"), bib()),
+    )?;
+    linked_settings(&p, "<w:trackRevisions/>")?;
+    assert_eq!(repair::run(&p.doc, None)?["status"], "blocked");
+    let audit = p
+        .server()?
+        .call("audit_citations", &json!({"document":"a.docx"}))?;
+    assert_eq!(audit["items"][0]["repairable"], false);
+    assert_eq!(audit["items"][0]["reason"], "track_changes");
+    let r = p.server()?.call(
+        "repair_citation_fields",
+        &json!({"document":"a.docx","output":"fixed.docx"}),
+    );
+    assert!(r.is_err() && !p.dir.path().join("fixed.docx").exists());
+    Ok(())
+}

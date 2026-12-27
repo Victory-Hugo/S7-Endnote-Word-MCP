@@ -26,13 +26,25 @@ pub fn audit(d: &Doc, rows: &[V], start: usize, limit: usize, include: bool) -> 
             items.push(v)
         }
     };
+    let damaged = repair::find(d)?
+        .into_iter()
+        .map(|x| (x.field, x))
+        .collect::<HashMap<_, _>>();
     for (i, (p, f)) in d.cites().enumerate() {
         let place =
             json!({"group":i+1,"paragraph":p.n,"offset":f.at,"display":take(&f.display,150)});
         if f.refs.is_empty() {
             emit("unreadable_group", place.clone())
         }
-        if matches!(f.display.as_str(), "" | "{Citation}") {
+        if let Some(x) = damaged.get(&f.range.start) {
+            // The number is still visible, but outside its empty native field.
+            let mut v = place.clone();
+            v["display"] = json!(take(&x.shown, 150));
+            let reason = x.reason().or(d.tracking.then_some("track_changes"));
+            v["repairable"] = json!(reason.is_none());
+            v["reason"] = json!(reason);
+            emit("detached_display", v)
+        } else if matches!(f.display.as_str(), "" | "{Citation}") {
             emit("empty_display", place.clone())
         }
         for r in &f.refs {

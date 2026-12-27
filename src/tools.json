@@ -178,6 +178,32 @@
     }
   },
   {
+    "name": "repair_citation_fields",
+    "description": "Find citation numbers that a refresh moved outside their native field (audit status detached_display) and restore them. Omit output to preview. With a new output name, writes a checked copy with in-text citation links off. The source is unchanged. Does not run Word.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document": {
+          "type": "string",
+          "description": "Project-relative .docx"
+        },
+        "output": {
+          "type": "string",
+          "description": "New project-relative .docx. Omit to preview."
+        }
+      },
+      "required": [
+        "document"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
     "name": "preview_markers",
     "description": "Preview all [[cite:10.1234/example;#2]] or {{CITE:key}} markers, including repeats. Supply aliases like {\"key\":[\"#1\",\"#2\"]}. Never guesses plain [1]. Unresolved markers block the batch. No network or import.",
     "inputSchema": {

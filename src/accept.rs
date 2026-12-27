@@ -126,7 +126,7 @@ pub fn mcp(root: &Path, lib: &Path) -> Result<V> {
         .iter()
         .map(|t| s(&t["name"]))
         .collect::<Vec<_>>();
-    ensure!(names.len() == 49, "Unexpected tool count");
+    ensure!(names.len() == 50, "Unexpected tool count");
     println!("{}", json!({"tools":names}));
     let probe = c.call("probe_endnote_import", json!({}))?;
     ensure!(

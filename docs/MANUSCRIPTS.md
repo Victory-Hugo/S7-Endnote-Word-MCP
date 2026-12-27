@@ -27,6 +27,7 @@
 - `list_libraries`、`inspect_library`、`create_library`、`open_library` 和 `bind_library` 分别用于列举、检查、新建、激活、切换当前服务会话的库。新库使用 EndNote 21 的 New Reference Library 窗口创建。写已有库须明确指定 target_library 和 allow_existing=true。@configured 代表当前绑定库。库写入使用原生导入，数据库仅作快照读取。只有本任务创建的独立库支持按 DOI、标题、原作者列表核对后用原生编辑器纠正作者。
 - `migrate_references` 以整稿转换方式迁移。`deduplicate_library` 列出疑似重复及其记录号，保留所有记录。`batch_convert` 接收 documents 列表，依次执行，输出隔离。
 - `preview_edits` 接收 document 和 operations。支持 append、remove、replace、replace_all、merge、split、deduplicate 和 delete。使用 group 指定组、ref 指定记录、from 指定被替换记录、at 指定拆分位置。仅相邻组可合并，拆分以分号分隔。用 `apply_edits` 重复原参数并附上 token 及新 output 路径。自定义前后缀等复杂选项会阻止重建对应域。
+- `repair_citation_fields` 修复编号脱离原生域的引文。这类引文外观正常，但编号已在域外，域内为空，再次更新可能报错或重复编号。`audit_citations` 将其列为 `detached_display`。省略 output 时只预览，提供新的 output 文件名时生成副本，并关闭文内超链接。只有域外文字与内嵌 DisplayText 一致时才修复，其余列入 unresolved。需先关闭修订。工具离线核对结构、题录和可见文字，不启动 Word，生成后仍需在 Word 中更新一次并重新审计。命令行可用 `endnote-bridge repair 稿件.docx --output 修复稿.docx`，不需要文献库。
 - `list_styles`、`inspect_style`、`preview_style`、`change_style`、`validate_style` 支持查找、预览、另存和复查。只选择本机现有样式，样式原件保持不变。发现电子页码异常时应检查输出样式。
 - `validate_manuscript` 检查题录关联、疑似普通引文及电子页码。`audit_evidence` 仅按词汇重叠提供本地摘要候选，需人工判断原文是否支持论述。
 

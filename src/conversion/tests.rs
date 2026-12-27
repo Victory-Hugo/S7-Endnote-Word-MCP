@@ -97,6 +97,7 @@ fn electronic_pages() -> Result<()> {
     let mut r = record();
     r["pages"] = json!("12-15.e3");
     d.paras[0].cites.push(doc::Cite {
+        shown: String::new(),
         range: 0..0,
         at: 0,
         display: "[1]".to_owned(),
@@ -131,6 +132,7 @@ fn wrong_library_with_identical_record_number_is_blocked() -> Result<()> {
     let mut d = fixture("<w:p/>")?;
     let mut r = record();
     d.paras[0].cites.push(doc::Cite {
+        shown: String::new(),
         range: 0..0,
         at: 0,
         display: "[1]".to_owned(),

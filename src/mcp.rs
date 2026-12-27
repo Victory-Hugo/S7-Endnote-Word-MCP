@@ -208,6 +208,13 @@ impl Server {
                 limit(30)?,
                 a["include_matches"] == true,
             ),
+            "repair_citation_fields" => {
+                let out = match a.get("output") {
+                    Some(_) => Some(confined(root, string(a, "output")?, "docx")?),
+                    None => None,
+                };
+                repair::run(&document()?, out.as_deref())
+            }
             "probe_word" => native::probe(root, Some(lib)),
             "preview_markers" | "preview_citations" | "apply_citations" | "stage_citations"
             | "verify_citations" => {

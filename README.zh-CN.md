@@ -8,7 +8,7 @@
 
 🦀 **Rust** · 🔌 **MCP 标准输入输出** · 🪟 **WSL + Windows** · 📦 **v0.6.0** · [⚖️ MIT](LICENSE)
 
-[🚀 快速上手](#start) · [💬 实战示例](#try) · [🧰 49 个工具](#tools) · [🤝 多人协作](#share) · [🛠️ 常见问题](#help)
+[🚀 快速上手](#start) · [💬 实战示例](#try) · [🧰 50 个工具](#tools) · [🤝 多人协作](#share) · [🛠️ 常见问题](#help)
 
 </div>
 
@@ -77,7 +77,7 @@ cp "$CARGO_TARGET_DIR/x86_64-pc-windows-gnu/release/endnote-desktop.exe" .
 | 模式 | 工具数 | 如何启用 |
 | --- | ---: | --- |
 | 🔒 只读 | 19 | 保留 `--read-only`，可检索文献、检查稿件和预览插引。 |
-| ✍️ 完整 | 49 | 使用 `.enl` 文献库，从服务启动参数中移除 `--read-only`，再重新连接。 |
+| ✍️ 完整 | 50 | 使用 `.enl` 文献库，从服务启动参数中移除 `--read-only`，再重新连接。 |
 
 > [!IMPORTANT]
 > 编辑前先保存工作，在 EndNote 中打开目标库，确认 Word 中能看到 EndNote 选项卡。一次只让一个客户端操作桌面。
@@ -141,13 +141,13 @@ cp "$CARGO_TARGET_DIR/x86_64-pc-windows-gnu/release/endnote-desktop.exe" .
 ## 🧰 工具速查
 
 <details>
-<summary>🗂️ 展开全部 49 个工具，按任务查找</summary>
+<summary>🗂️ 展开全部 50 个工具，按任务查找</summary>
 
 | 任务 | MCP 工具 |
 | --- | --- |
 | 🔍 检索与审计 | `list_documents` · `read_manuscript` · `search_endnote` · `get_reference` · `audit_citations` · `audit_evidence` |
 | 📑 稿件解析 | `analyze_manuscript` · `extract_references` · `map_citations` · `extract_traveling_library` · `validate_manuscript` |
-| ✍️ 插引与编辑 | `probe_word` · `preview_markers` · `preview_citations` · `apply_citations` · `stage_citations` · `verify_citations` · `preview_edits` · `apply_edits` |
+| ✍️ 插引与编辑 | `probe_word` · `preview_markers` · `preview_citations` · `apply_citations` · `stage_citations` · `verify_citations` · `repair_citation_fields` · `preview_edits` · `apply_edits` |
 | 📥 题录与导入 | `lookup_metadata` · `probe_endnote_import` · `preview_import` · `import_into_endnote` · `inspect_import_dialogs` · `verify_import` |
 | 🏛️ 文献库管理 | `list_libraries` · `inspect_library` · `deduplicate_library` · `create_library` · `open_library` · `bind_library` |
 | 🔄 整稿转换 | `preview_conversion` · `convert_manuscript` · `migrate_references` · `batch_convert` |
@@ -167,6 +167,7 @@ cp "$CARGO_TARGET_DIR/x86_64-pc-windows-gnu/release/endnote-desktop.exe" .
 
 | 遇到的情况 | 优先检查 |
 | --- | --- |
+| 更新引文时弹出 **EndNote Error** | 运行 `audit_citations`。若报告 `detached_display`，用 `repair_citation_fields` 生成修复副本，保持文内超链接关闭，再更新该副本。 |
 | 只显示 19 个工具 | 查看当前服务启动参数中是否包含 `--read-only`。 |
 | 稿件列表是空的 | 检查 `--root` 指向的目录。每次只列一层，文档名使用项目相对路径。 |
 | Word 无法格式化引文 | 确认两个程序位于同一目录，检查 WSL 互操作，再用完整模式运行 `probe_word`。 |

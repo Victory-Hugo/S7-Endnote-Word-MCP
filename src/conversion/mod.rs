@@ -139,6 +139,7 @@ pub fn call(root: &Path, lib: &Path, name: &str, a: &V) -> Result<V> {
 mod edit;
 mod report;
 mod task;
+pub(crate) use task::publish;
 fn library_path(root: &Path, lib: &Path, value: &V) -> Result<PathBuf> {
     if value == "@configured" || value.is_null() {
         return Ok(lib.to_owned());

@@ -70,6 +70,11 @@ fn parse_cites(data: &str) -> Vec<V> {
         "authors":authors,"journal":journal,"volume":field(c,"record/volume"),"pages":field(c,"record/pages"),"issue":field(c,"record/number"),"db":child(c,"record/foreign-keys/key").and_then(|x|x.attribute("db-id")),"options":options,"reference_type":child(c,"record/ref-type").and_then(|x|x.attribute("name")),"author":field(c,"Author"),"year":year,"title":field(c,"record/titles/title"),"doi":records::doi(&field(c,"record/electronic-resource-num"))})
     }).collect()
 }
+fn display_text(data: &str) -> Option<String> {
+    let (a, b) = (data.find("<EndNote")?, data.rfind("</EndNote>")?);
+    let xml = Document::parse(data.get(a..b + 10)?).ok()?;
+    Some(field(xml.root_element(), "Cite/DisplayText")).filter(|t| !t.is_empty())
+}
 pub use crate::temporary::temps;
 #[derive(Default)]
 struct Field {
@@ -91,6 +96,8 @@ pub struct Cite {
     pub range: Range<usize>,
     pub at: usize,
     pub display: String,
+    /// DisplayText stored in the field data, independent of the visible result.
+    pub shown: String,
     pub refs: Vec<V>,
 }
 #[derive(Default)]
@@ -141,6 +148,8 @@ pub struct Doc {
     pub style: String,
     pub libraries: Vec<V>,
     pub instant: Option<bool>,
+    /// Whether EndNote links in-text citations to the bibliography.
+    pub hyperlinks: Option<bool>,
     pub curly: bool,
     pub tracking: bool,
     pub paras: Vec<Para>,
@@ -190,6 +199,7 @@ impl Doc {
         let xml = part(&mut z, PART)?;
         let mut tracking = false;
         let mut instant = None;
+        let mut hyperlinks = None;
         let mut libraries = vec![];
         let mut style = String::new();
         let mut curly = true;
@@ -229,6 +239,11 @@ impl Doc {
                 {
                     let root = x.root_element();
                     style = field(root, "Style");
+                    hyperlinks = match field(root, "HyperlinksEnabled").as_str() {
+                        "1" => Some(true),
+                        "0" => Some(false),
+                        _ => None,
+                    };
                     curly = matches!(field(root, "LeftDelim").as_str(), "" | "{")
                         && matches!(field(root, "RightDelim").as_str(), "" | "}");
                 }
@@ -355,6 +370,11 @@ impl Doc {
                                         range: f.begin..n.parent().context("No run")?.range().end,
                                         at: f.at,
                                         display: f.display.trim().to_owned(),
+                                        shown: f
+                                            .bin
+                                            .iter()
+                                            .find_map(|x| display_text(x))
+                                            .unwrap_or_default(),
                                         refs,
                                     });
                                     target.append("\u{fffc}", None)
@@ -412,6 +432,7 @@ impl Doc {
             bib_ranges,
             stories,
             instant,
+            hyperlinks,
             libraries,
             tracking,
             style,
@@ -439,7 +460,7 @@ impl Doc {
                     .insert(id(r));
             }
         }
-        json!({"instant_formatting":self.instant,"libraries":self.libraries,"sha256":self.hash,"paragraphs":self.paras.len(),"citation_fields":self.cites().count(),"data_fields":self.nested,
+        json!({"instant_formatting":self.instant,"citation_hyperlinks":self.hyperlinks,"libraries":self.libraries,"sha256":self.hash,"paragraphs":self.paras.len(),"citation_fields":self.cites().count(),"data_fields":self.nested,
         "embedded_records":count,"unreadable_groups":self.cites().filter(|(_,f)|f.refs.is_empty()).count(),"internal_number_conflicts":conflicts,
         "bibliographies":self.bibs.len(),"nonempty_bibliographies":self.bibs.iter().filter(|b|!b.is_empty()).count(),
         "temporary_citations":self.paras.iter().map(|p|temps(&p.text).count()).sum::<usize>(),"track_changes":self.tracking,"style":self.style,
@@ -551,14 +572,37 @@ impl Doc {
         xml.push_str(&self.xml[last..]);
         self.rewrite(path, &xml, None)
     }
+    /// Resolve a localized Word style ID by its built-in name.
+    pub fn style_id(&self, name: &str) -> Result<Option<String>> {
+        let mut z = ZipArchive::new(Cursor::new(self.raw.as_slice()))?;
+        if z.index_for_name("word/styles.xml").is_none() {
+            return Ok(None);
+        }
+        let t = part(&mut z, "word/styles.xml")?;
+        let x = Document::parse(&t)?;
+        Ok(x.descendants()
+            .find(|n| {
+                n.has_tag_name((W, "style"))
+                    && child(*n, "name")
+                        .and_then(|v| v.attribute((W, "val")))
+                        .is_some_and(|v| v.eq_ignore_ascii_case(name))
+            })
+            .and_then(|n| n.attribute((W, "styleId")))
+            .map(str::to_owned))
+    }
     pub fn rewrite(&self, path: &Path, xml: &str, style: Option<&str>) -> Result<()> {
+        let layout = style.map(|v| ("Style", v));
+        self.rewrite_layout(path, xml, layout.as_slice())
+    }
+    /// Copy the package with new body XML and existing EN.Layout values replaced.
+    pub fn rewrite_layout(&self, path: &Path, xml: &str, values: &[(&str, &str)]) -> Result<()> {
         Document::parse(xml)?;
         let mut src = ZipArchive::new(Cursor::new(self.raw.as_slice()))?;
         let mut dest = ZipWriter::new(File::create_new(path)?);
         dest.set_raw_comment(src.comment().into());
         for i in 0..src.len() {
             let item = src.by_index_raw(i)?;
-            if item.name() == "word/settings.xml" && style.is_some() {
+            if item.name() == "word/settings.xml" && !values.is_empty() {
                 drop(item);
                 let settings = part(&mut src, "word/settings.xml")?;
                 let x = Document::parse(&settings)?;
@@ -570,13 +614,13 @@ impl Doc {
                     })
                     .context("No EN.Layout in Word settings")?;
                 let old = var.attribute((W, "val")).context("Missing layout")?;
-                let layout = Document::parse(old)?;
-                let tag = child(layout.root_element(), "Style").context("Missing style")?;
                 let mut value = old.to_string();
-                value.replace_range(
-                    tag.range(),
-                    &format!("<Style>{}</Style>", escape(style.unwrap_or_default())),
-                );
+                for (name, new) in values {
+                    let range = child(Document::parse(&value)?.root_element(), name)
+                        .with_context(|| format!("Missing {name} in EN.Layout"))?
+                        .range();
+                    value.replace_range(range, &format!("<{name}>{}</{name}>", escape(new)));
+                }
                 let mut data = settings.clone();
                 data.replace_range(
                     var.range(),

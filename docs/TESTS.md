@@ -23,7 +23,7 @@ cargo clippy --locked --manifest-path desktop/Cargo.toml --target x86_64-pc-wind
 ./endnote-bridge benchmark --rows 12000 --groups 120 --runs 7
 ~~~
 
-WSL 侧有 90 项单元测试和 9 项独立进程测试。Windows 侧另有 1 项投递文件测试，实际检验 RIS、ENW 的摘要、条数、截断、写入及删除限制。需在启用 Windows 互操作的 WSL 中执行，均不向真实 EndNote 库新增记录。已获取依赖后，Cargo 命令可加 --offline。
+WSL 侧有 94 项单元测试和 9 项独立进程测试。Windows 侧另有 1 项投递文件测试，实际检验 RIS、ENW 的摘要、条数、截断、写入及删除限制。需在启用 Windows 互操作的 WSL 中执行，均不向真实 EndNote 库新增记录。已获取依赖后，Cargo 命令可加 --offline。
 
 运行 `cargo test --locked word_binary_padding` 可单独检查 Word 二进制域兼容性。测试覆盖一位和两位等号填充、末尾未使用的位、换行、无效字符及错误填充，并验证审计及插引后回读的结果。
 

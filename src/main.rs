@@ -114,6 +114,7 @@ mod mcp;
 mod metadata;
 mod native;
 mod records;
+mod repair;
 mod sources;
 #[path = "../shared/temporary.rs"]
 mod temporary;
@@ -232,6 +233,12 @@ enum Cmd {
         start: usize,
         #[arg(long, default_value_t = 30)]
         limit: usize,
+    },
+    /// Find numbers detached from native fields. Write a repaired copy with --output.
+    Repair {
+        document: PathBuf,
+        #[arg(long)]
+        output: Option<PathBuf>,
     },
     Preview(Placement),
     Apply(Apply),
@@ -357,6 +364,7 @@ fn run() -> Result<Option<V>> {
                 d.view(start, limit, &query)?
             }
         }
+        Repair { document, output } => repair::run(&document, output.as_deref())?,
         Audit {
             document,
             library,
