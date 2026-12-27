@@ -1,0 +1,4 @@
+[mcp_servers.endnote_bridge]
+command = "/opt/endnote-bridge/endnote-bridge"
+args = ["serve", "--root", "/mnt/c/Papers", "--library", "/mnt/c/References/Example.enl", "--read-only"]
+tool_timeout_sec = 300

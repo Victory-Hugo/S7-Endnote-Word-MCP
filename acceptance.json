@@ -1,0 +1,34 @@
+[
+  {
+    "title": "MAFFT Multiple Sequence Alignment Software Version 7: Improvements in Performance and Usability",
+    "journal": "Molecular Biology and Evolution",
+    "year": "2013",
+    "authors": [
+      "Katoh, K.",
+      "Standley, D. M."
+    ],
+    "doi": "10.1093/molbev/mst010",
+    "volume": "30",
+    "issue": "4",
+    "pages": "772-780",
+    "url": "https://doi.org/10.1093/molbev/mst010",
+    "issn": "0737-4038"
+  },
+  {
+    "title": "IQ-TREE: A Fast and Effective Stochastic Algorithm for Estimating Maximum-Likelihood Phylogenies",
+    "journal": "Molecular Biology and Evolution",
+    "year": "2015",
+    "authors": [
+      "Nguyen, Lam-Tung",
+      "Schmidt, Heiko A.",
+      "von Haeseler, Arndt",
+      "Minh, Bui Quang"
+    ],
+    "doi": "10.1093/molbev/msu300",
+    "volume": "32",
+    "issue": "1",
+    "pages": "268-274",
+    "url": "https://doi.org/10.1093/molbev/msu300",
+    "issn": "1537-1719"
+  }
+]

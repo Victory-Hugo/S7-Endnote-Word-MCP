@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "endnote_bridge": {
+      "command": "/opt/endnote-bridge/endnote-bridge",
+      "args": [
+        "serve",
+        "--root", "/mnt/c/Papers",
+        "--library", "/mnt/c/References/Example.enl",
+        "--read-only"
+      ]
+    }
+  }
+}

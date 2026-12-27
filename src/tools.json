@@ -1,0 +1,1955 @@
+[
+  {
+    "name": "list_documents",
+    "description": "List DOCX and RIS names in one project folder, without opening files. Use only a project-relative path.",
+    "inputSchema": {
+      "properties": {
+        "folder": {
+          "default": ".",
+          "title": "Folder",
+          "type": "string"
+        },
+        "start": {
+          "default": 1,
+          "title": "Start",
+          "type": "integer"
+        },
+        "limit": {
+          "default": 50,
+          "title": "Limit",
+          "type": "integer"
+        }
+      },
+      "title": "list_documentsArguments",
+      "type": "object"
+    },
+    "outputSchema": {
+      "additionalProperties": true,
+      "title": "list_documentsDictOutput",
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "search_endnote",
+    "description": "Find candidate library records by title words, first author surname, year, DOI or #number. Only metadata is returned.",
+    "inputSchema": {
+      "properties": {
+        "query": {
+          "title": "Query",
+          "type": "string"
+        },
+        "limit": {
+          "default": 15,
+          "title": "Limit",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "query"
+      ],
+      "title": "search_endnoteArguments",
+      "type": "object"
+    },
+    "outputSchema": {
+      "additionalProperties": true,
+      "title": "search_endnoteDictOutput",
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "get_reference",
+    "description": "Read one active local record by numeric EndNote ID from search_endnote, including authors, keywords, pages and available abstract. No PDF or private notes. Empty abstract means no text available.",
+    "inputSchema": {
+      "properties": {
+        "record_id": {
+          "title": "Record Id",
+          "type": "integer"
+        },
+        "abstract_chars": {
+          "default": 4000,
+          "title": "Abstract Chars",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "record_id"
+      ],
+      "title": "get_referenceArguments",
+      "type": "object"
+    },
+    "outputSchema": {
+      "additionalProperties": true,
+      "title": "get_referenceDictOutput",
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "read_manuscript",
+    "description": "Read main-story paragraphs and existing EndNote citations in a project-relative docx. U+FFFC marks a protected object. Optional substring query.",
+    "inputSchema": {
+      "properties": {
+        "document": {
+          "title": "Document",
+          "type": "string"
+        },
+        "start": {
+          "default": 1,
+          "title": "Start",
+          "type": "integer"
+        },
+        "limit": {
+          "default": 12,
+          "title": "Limit",
+          "type": "integer"
+        },
+        "query": {
+          "default": "",
+          "title": "Query",
+          "type": "string"
+        }
+      },
+      "required": [
+        "document"
+      ],
+      "title": "read_manuscriptArguments",
+      "type": "object"
+    },
+    "outputSchema": {
+      "additionalProperties": true,
+      "title": "read_manuscriptDictOutput",
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "audit_citations",
+    "description": "Compare native Word citations to the configured library. Flag missing or ambiguous identities, changed IDs, unresolved markers and bibliography problems. Issues only by default. No edits or network.",
+    "inputSchema": {
+      "properties": {
+        "document": {
+          "title": "Document",
+          "type": "string"
+        },
+        "start": {
+          "default": 1,
+          "title": "Start",
+          "type": "integer"
+        },
+        "limit": {
+          "default": 30,
+          "title": "Limit",
+          "type": "integer"
+        },
+        "include_matches": {
+          "default": false,
+          "title": "Include Matches",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "document"
+      ],
+      "title": "audit_citationsArguments",
+      "type": "object"
+    },
+    "outputSchema": {
+      "additionalProperties": true,
+      "title": "audit_citationsDictOutput",
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "preview_markers",
+    "description": "Preview all [[cite:10.1234/example;#2]] or {{CITE:key}} markers, including repeats. Supply aliases like {\"key\":[\"#1\",\"#2\"]}. Never guesses plain [1]. Unresolved markers block the batch. No network or import.",
+    "inputSchema": {
+      "properties": {
+        "document": {
+          "title": "Document",
+          "type": "string"
+        },
+        "aliases": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Aliases"
+        }
+      },
+      "required": [
+        "document"
+      ],
+      "title": "preview_markersArguments",
+      "type": "object"
+    },
+    "outputSchema": {
+      "additionalProperties": true,
+      "title": "preview_markersDictOutput",
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "preview_citations",
+    "description": "Resolve exact records and positions without writing. All items for one position belong in the same refs list. Returns a token for apply_citations.",
+    "inputSchema": {
+      "$defs": {
+        "Placement": {
+          "additionalProperties": false,
+          "properties": {
+            "anchor": {
+              "description": "Exact excerpt ending at insertion position, without the final period. For replace, supply a literal numeric citation or marker.",
+              "title": "Anchor",
+              "type": "string"
+            },
+            "refs": {
+              "description": "One group of one or more exact DOI strings, full titles or #record numbers.",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1,
+              "title": "Refs",
+              "type": "array"
+            },
+            "paragraph": {
+              "anyOf": [
+                {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Paragraph"
+            },
+            "occurrence": {
+              "anyOf": [
+                {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "1-based exact match within the specified paragraph. Omit for a unique anchor.",
+              "title": "Occurrence"
+            },
+            "mode": {
+              "default": "after",
+              "enum": [
+                "after",
+                "replace"
+              ],
+              "title": "Mode",
+              "type": "string"
+            },
+            "space": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Add space before group. Default true for after unless there is whitespace.",
+              "title": "Space"
+            }
+          },
+          "required": [
+            "anchor",
+            "refs"
+          ],
+          "title": "Placement",
+          "type": "object"
+        }
+      },
+      "properties": {
+        "document": {
+          "title": "Document",
+          "type": "string"
+        },
+        "placements": {
+          "items": {
+            "$ref": "#/$defs/Placement"
+          },
+          "title": "Placements",
+          "type": "array"
+        }
+      },
+      "required": [
+        "document",
+        "placements"
+      ],
+      "title": "preview_citationsArguments",
+      "type": "object"
+    },
+    "outputSchema": {
+      "additionalProperties": true,
+      "title": "preview_citationsDictOutput",
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "verify_citations",
+    "description": "Recheck a saved Word output against a preview and its original document. Checks field positions, record identities, main text, style and bibliography. Never runs Word.",
+    "inputSchema": {
+      "$defs": {
+        "Placement": {
+          "additionalProperties": false,
+          "properties": {
+            "anchor": {
+              "description": "Exact excerpt ending at insertion position, without the final period. For replace, supply a literal numeric citation or marker.",
+              "title": "Anchor",
+              "type": "string"
+            },
+            "refs": {
+              "description": "One group of one or more exact DOI strings, full titles or #record numbers.",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1,
+              "title": "Refs",
+              "type": "array"
+            },
+            "paragraph": {
+              "anyOf": [
+                {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Paragraph"
+            },
+            "occurrence": {
+              "anyOf": [
+                {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "1-based exact match within the specified paragraph. Omit for a unique anchor.",
+              "title": "Occurrence"
+            },
+            "mode": {
+              "default": "after",
+              "enum": [
+                "after",
+                "replace"
+              ],
+              "title": "Mode",
+              "type": "string"
+            },
+            "space": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Add space before group. Default true for after unless there is whitespace.",
+              "title": "Space"
+            }
+          },
+          "required": [
+            "anchor",
+            "refs"
+          ],
+          "title": "Placement",
+          "type": "object"
+        }
+      },
+      "properties": {
+        "document": {
+          "title": "Document",
+          "type": "string"
+        },
+        "token": {
+          "title": "Token",
+          "type": "string"
+        },
+        "output": {
+          "title": "Output",
+          "type": "string"
+        },
+        "placements": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/Placement"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Placements"
+        }
+      },
+      "required": [
+        "document",
+        "token",
+        "output"
+      ],
+      "title": "verify_citationsArguments",
+      "type": "object"
+    },
+    "outputSchema": {
+      "additionalProperties": true,
+      "title": "verify_citationsDictOutput",
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "probe_word",
+    "description": "Check desktop Word and the native CWYW macro in a blank document. Open the target EndNote library first.",
+    "inputSchema": {
+      "properties": {},
+      "title": "probe_wordArguments",
+      "type": "object"
+    },
+    "outputSchema": {
+      "additionalProperties": true,
+      "title": "probe_wordDictOutput",
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "apply_citations",
+    "description": "Run native Word CWYW on a copy. Give the original document, token from either preview and new .docx output. Omit placements in the same session. Requires desktop EndNote open.",
+    "inputSchema": {
+      "$defs": {
+        "Placement": {
+          "additionalProperties": false,
+          "properties": {
+            "anchor": {
+              "description": "Exact excerpt ending at insertion position, without the final period. For replace, supply a literal numeric citation or marker.",
+              "title": "Anchor",
+              "type": "string"
+            },
+            "refs": {
+              "description": "One group of one or more exact DOI strings, full titles or #record numbers.",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1,
+              "title": "Refs",
+              "type": "array"
+            },
+            "paragraph": {
+              "anyOf": [
+                {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Paragraph"
+            },
+            "occurrence": {
+              "anyOf": [
+                {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "1-based exact match within the specified paragraph. Omit for a unique anchor.",
+              "title": "Occurrence"
+            },
+            "mode": {
+              "default": "after",
+              "enum": [
+                "after",
+                "replace"
+              ],
+              "title": "Mode",
+              "type": "string"
+            },
+            "space": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Add space before group. Default true for after unless there is whitespace.",
+              "title": "Space"
+            }
+          },
+          "required": [
+            "anchor",
+            "refs"
+          ],
+          "title": "Placement",
+          "type": "object"
+        }
+      },
+      "properties": {
+        "document": {
+          "title": "Document",
+          "type": "string"
+        },
+        "token": {
+          "title": "Token",
+          "type": "string"
+        },
+        "output": {
+          "title": "Output",
+          "type": "string"
+        },
+        "placements": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/Placement"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Placements"
+        }
+      },
+      "required": [
+        "document",
+        "token",
+        "output"
+      ],
+      "title": "apply_citationsArguments",
+      "type": "object"
+    },
+    "outputSchema": {
+      "additionalProperties": true,
+      "title": "apply_citationsDictOutput",
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "stage_citations",
+    "description": "Explicit manual workflow only. Write a new .pending.docx copy with temporary citations. Does not run Word. Update it with EndNote in Word, then use verify_citations.",
+    "inputSchema": {
+      "$defs": {
+        "Placement": {
+          "additionalProperties": false,
+          "properties": {
+            "anchor": {
+              "description": "Exact excerpt ending at insertion position, without the final period. For replace, supply a literal numeric citation or marker.",
+              "title": "Anchor",
+              "type": "string"
+            },
+            "refs": {
+              "description": "One group of one or more exact DOI strings, full titles or #record numbers.",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1,
+              "title": "Refs",
+              "type": "array"
+            },
+            "paragraph": {
+              "anyOf": [
+                {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Paragraph"
+            },
+            "occurrence": {
+              "anyOf": [
+                {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "1-based exact match within the specified paragraph. Omit for a unique anchor.",
+              "title": "Occurrence"
+            },
+            "mode": {
+              "default": "after",
+              "enum": [
+                "after",
+                "replace"
+              ],
+              "title": "Mode",
+              "type": "string"
+            },
+            "space": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Add space before group. Default true for after unless there is whitespace.",
+              "title": "Space"
+            }
+          },
+          "required": [
+            "anchor",
+            "refs"
+          ],
+          "title": "Placement",
+          "type": "object"
+        }
+      },
+      "properties": {
+        "document": {
+          "title": "Document",
+          "type": "string"
+        },
+        "token": {
+          "title": "Token",
+          "type": "string"
+        },
+        "output": {
+          "title": "Output",
+          "type": "string"
+        },
+        "placements": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/Placement"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Placements"
+        }
+      },
+      "required": [
+        "document",
+        "token",
+        "output"
+      ],
+      "title": "stage_citationsArguments",
+      "type": "object"
+    },
+    "outputSchema": {
+      "additionalProperties": true,
+      "title": "stage_citationsDictOutput",
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "probe_endnote_import",
+    "description": "Read-only. Confirm the Windows EndNote process holds the intended library, check for open dialogs and list pending batches.",
+    "inputSchema": {
+      "properties": {},
+      "title": "probe_endnote_importArguments",
+      "type": "object"
+    },
+    "outputSchema": {
+      "additionalProperties": true,
+      "title": "probe_endnote_importDictOutput",
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "preview_import",
+    "description": "Plan journal imports without changing EndNote. Missing DOIs are sent to Crossref. Or give a project-relative RIS or articles with title, journal, year, authors ['Family, Given'], optional doi, volume, issue and pages. Returns token when unambiguous.",
+    "inputSchema": {
+      "properties": {
+        "dois": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Dois"
+        },
+        "publications": {
+          "anyOf": [
+            {
+              "items": {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Publications"
+        },
+        "ris_file": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ris File"
+        },
+        "route": {
+          "default": "ris",
+          "enum": [
+            "ris",
+            "enw"
+          ],
+          "title": "Route",
+          "type": "string"
+        }
+      },
+      "title": "preview_importArguments",
+      "type": "object"
+    },
+    "outputSchema": {
+      "additionalProperties": true,
+      "title": "preview_importDictOutput",
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "import_into_endnote",
+    "description": "Perform the authorized previewed library import. The library changes. Require verified=true. Do not cite an unverified batch or resend on timeout. Use verify_import.",
+    "inputSchema": {
+      "properties": {
+        "token": {
+          "title": "Token",
+          "type": "string"
+        }
+      },
+      "required": [
+        "token"
+      ],
+      "title": "import_into_endnoteArguments",
+      "type": "object"
+    },
+    "outputSchema": {
+      "additionalProperties": true,
+      "title": "import_into_endnoteDictOutput",
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "inspect_import_dialogs",
+    "description": "For an unverified batch, inspect window titles, edit IDs, filter matches and buttons without clicking or resending.",
+    "inputSchema": {
+      "properties": {
+        "token": {
+          "title": "Token",
+          "type": "string"
+        }
+      },
+      "required": [
+        "token"
+      ],
+      "title": "inspect_import_dialogsArguments",
+      "type": "object"
+    },
+    "outputSchema": {
+      "additionalProperties": true,
+      "title": "inspect_import_dialogsDictOutput",
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "verify_import",
+    "description": "Read back identities and EndNote-assigned record numbers for an earlier batch. Never sends a file. Only verified results supply refs for preview_citations.",
+    "inputSchema": {
+      "properties": {
+        "token": {
+          "title": "Token",
+          "type": "string"
+        }
+      },
+      "required": [
+        "token"
+      ],
+      "title": "verify_importArguments",
+      "type": "object"
+    },
+    "outputSchema": {
+      "additionalProperties": true,
+      "title": "verify_importDictOutput",
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "analyze_manuscript",
+    "description": "Count mixed citations, bibliography and duplicates.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document": {
+          "type": "string",
+          "description": "Project-relative .docx"
+        },
+        "start": {
+          "type": "integer"
+        },
+        "limit": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "document"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "extract_references",
+    "description": "Read numbered bibliography with embedded metadata.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document": {
+          "type": "string",
+          "description": "Project-relative .docx"
+        },
+        "start": {
+          "type": "integer"
+        },
+        "limit": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "document"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "map_citations",
+    "description": "Map mixed groups to reference numbers and locations.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document": {
+          "type": "string",
+          "description": "Project-relative .docx"
+        },
+        "start": {
+          "type": "integer"
+        },
+        "limit": {
+          "type": "integer"
+        },
+        "issues_only": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "document"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "extract_traveling_library",
+    "description": "Read distinct embedded records.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document": {
+          "type": "string",
+          "description": "Project-relative .docx"
+        },
+        "start": {
+          "type": "integer"
+        },
+        "limit": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "document"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "validate_manuscript",
+    "description": "Check unresolved groups, identity and e-pages against the active library.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document": {
+          "type": "string",
+          "description": "Project-relative .docx"
+        },
+        "start": {
+          "type": "integer"
+        },
+        "limit": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "document"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "inspect_style",
+    "description": "Inspect layout and bibliography sample.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document": {
+          "type": "string",
+          "description": "Project-relative .docx"
+        },
+        "start": {
+          "type": "integer"
+        },
+        "limit": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "document"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "validate_style",
+    "description": "Check style output and electronic pages.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document": {
+          "type": "string",
+          "description": "Project-relative .docx"
+        },
+        "start": {
+          "type": "integer"
+        },
+        "limit": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "document"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "audit_evidence",
+    "description": "Retrieve local abstract passages for manual comparison. Does not establish support.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document": {
+          "type": "string",
+          "description": "Project-relative .docx"
+        },
+        "start": {
+          "type": "integer"
+        },
+        "limit": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "document"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "preview_conversion",
+    "description": "Preview metadata matches. Only identifiers sent online unless offline.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document": {
+          "type": "string",
+          "description": "Project-relative .docx"
+        },
+        "offline": {
+          "type": "boolean"
+        },
+        "resolutions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "number": {
+                "type": "integer"
+              },
+              "publication": {
+                "type": "object"
+              }
+            },
+            "required": [
+              "number",
+              "publication"
+            ]
+          }
+        },
+        "start": {
+          "type": "integer"
+        },
+        "limit": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "document"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "convert_manuscript",
+    "description": "Authorized full conversion to a new library and DOCX by default. Returns task. Use offline to prevent external queries. Preserve style unless specified.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document": {
+          "type": "string",
+          "description": "Project-relative .docx"
+        },
+        "offline": {
+          "type": "boolean"
+        },
+        "style": {
+          "type": "string"
+        },
+        "roundtrip": {
+          "type": "boolean"
+        },
+        "resolutions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "number": {
+                "type": "integer"
+              },
+              "publication": {
+                "type": "object"
+              }
+            },
+            "required": [
+              "number",
+              "publication"
+            ]
+          }
+        },
+        "target_library": {
+          "type": "string",
+          "description": "Project-relative existing .enl or @configured. Requires explicit authorization and allow_existing."
+        },
+        "allow_existing": {
+          "type": "boolean"
+        },
+        "background": {
+          "type": "boolean",
+          "description": "Run in this server and return task immediately. Resume by id after restarting."
+        }
+      },
+      "required": [
+        "document"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "migrate_references",
+    "description": "Migrate entire manuscript to a new project library or an explicitly authorized target.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document": {
+          "type": "string",
+          "description": "Project-relative .docx"
+        },
+        "offline": {
+          "type": "boolean"
+        },
+        "style": {
+          "type": "string"
+        },
+        "roundtrip": {
+          "type": "boolean"
+        },
+        "resolutions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "number": {
+                "type": "integer"
+              },
+              "publication": {
+                "type": "object"
+              }
+            },
+            "required": [
+              "number",
+              "publication"
+            ]
+          }
+        },
+        "target_library": {
+          "type": "string",
+          "description": "Project-relative existing .enl or @configured. Requires explicit authorization and allow_existing."
+        },
+        "allow_existing": {
+          "type": "boolean"
+        },
+        "background": {
+          "type": "boolean",
+          "description": "Run in this server and return task immediately. Resume by id after restarting."
+        }
+      },
+      "required": [
+        "document"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "batch_convert",
+    "description": "Sequentially convert selected DOCX files to separate private libraries.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "documents": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "offline": {
+          "type": "boolean"
+        },
+        "style": {
+          "type": "string"
+        },
+        "roundtrip": {
+          "type": "boolean"
+        },
+        "resolutions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "number": {
+                "type": "integer"
+              },
+              "publication": {
+                "type": "object"
+              }
+            },
+            "required": [
+              "number",
+              "publication"
+            ]
+          }
+        }
+      },
+      "required": [
+        "documents"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "lookup_metadata",
+    "description": "Look up public DOI, PMID or PMCID identifiers only.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "identifiers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "identifiers"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "list_libraries",
+    "description": "List project libraries plus configured library.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "folder": {
+          "type": "string"
+        },
+        "start": {
+          "type": "integer"
+        },
+        "limit": {
+          "type": "integer"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "inspect_library",
+    "description": "Inspect library and record fingerprint.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "library": {
+          "type": "string"
+        },
+        "start": {
+          "type": "integer"
+        },
+        "limit": {
+          "type": "integer"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "deduplicate_library",
+    "description": "Preview exact duplicate records. Does not delete.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "library": {
+          "type": "string"
+        },
+        "start": {
+          "type": "integer"
+        },
+        "limit": {
+          "type": "integer"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "open_library",
+    "description": "Activate specified EndNote library.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "library": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "library"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "create_library",
+    "description": "Create a new EndNote library at an unused project .enl path.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "library": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "library"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "bind_library",
+    "description": "Select a project library for this server session.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "library": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "library"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "list_styles",
+    "description": "List installed EndNote styles. Requires running EndNote.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string"
+        },
+        "start": {
+          "type": "integer"
+        },
+        "limit": {
+          "type": "integer"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "profile_refresh",
+    "description": "Measure three native Word CWYW updates on a disposable copy.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document": {
+          "type": "string",
+          "description": "Project-relative .docx"
+        }
+      },
+      "required": [
+        "document"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "optimize_refresh",
+    "description": "Create a verified Numbered collaboration copy with Instant Formatting off for manual updates. Benchmark on copies. Requires only target library open.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document": {
+          "type": "string",
+          "description": "Project-relative .docx"
+        },
+        "output": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "document",
+        "output"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "preview_style",
+    "description": "Render an installed style on a private copy and return a token.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document": {
+          "type": "string",
+          "description": "Project-relative .docx"
+        },
+        "style": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "document",
+        "style"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "change_style",
+    "description": "Publish a verified copy using the previewed style.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document": {
+          "type": "string",
+          "description": "Project-relative .docx"
+        },
+        "style": {
+          "type": "string"
+        },
+        "token": {
+          "type": "string"
+        },
+        "output": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "document",
+        "style",
+        "token",
+        "output"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "preview_edits",
+    "description": "Preview group edits. op is append, remove, replace, replace_all, merge, split, deduplicate or delete. group is one-based. ref and from accept DOI or #id. at is split position.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document": {
+          "type": "string",
+          "description": "Project-relative .docx"
+        },
+        "operations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "op": {
+                "type": "string"
+              },
+              "group": {
+                "type": "integer"
+              },
+              "ref": {
+                "type": "string"
+              },
+              "from": {
+                "type": "string"
+              },
+              "at": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "op"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "document",
+        "operations"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "apply_edits",
+    "description": "Repeat previewed operations with matching token on a new copy.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document": {
+          "type": "string",
+          "description": "Project-relative .docx"
+        },
+        "operations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "op": {
+                "type": "string"
+              },
+              "group": {
+                "type": "integer"
+              },
+              "ref": {
+                "type": "string"
+              },
+              "from": {
+                "type": "string"
+              },
+              "at": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "op"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "token": {
+          "type": "string"
+        },
+        "output": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "document",
+        "operations",
+        "token",
+        "output"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "get_task_status",
+    "description": "Inspect task including any blocked step.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "task": {
+          "type": "string"
+        },
+        "start": {
+          "type": "integer"
+        },
+        "limit": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "task"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "resume_task",
+    "description": "Resume from original document and verified import state.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "task": {
+          "type": "string"
+        },
+        "start": {
+          "type": "integer"
+        },
+        "limit": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "task"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "cancel_task",
+    "description": "Cancel at the next safe checkpoint.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "task": {
+          "type": "string"
+        },
+        "start": {
+          "type": "integer"
+        },
+        "limit": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "task"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "resolve_conflicts",
+    "description": "Supply confirmed number/publication mappings and create a revision.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "task": {
+          "type": "string"
+        },
+        "resolutions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "number": {
+                "type": "integer"
+              },
+              "publication": {
+                "type": "object"
+              }
+            },
+            "required": [
+              "number",
+              "publication"
+            ]
+          }
+        }
+      },
+      "required": [
+        "task",
+        "resolutions"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "get_report",
+    "description": "Read paged task issues.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "task": {
+          "type": "string"
+        },
+        "start": {
+          "type": "integer"
+        },
+        "limit": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "task"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "list_tasks",
+    "description": "List project tasks.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "start": {
+          "type": "integer"
+        },
+        "limit": {
+          "type": "integer"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "export_collaboration",
+    "description": "Export an explicitly authorized complete closed manuscript-only library and matched document to a new local ZIP. Includes library notes. Turns off document instant formatting.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document": {
+          "type": "string"
+        },
+        "output": {
+          "type": "string"
+        },
+        "include_library": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "document",
+        "output",
+        "include_library"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  }
+]
